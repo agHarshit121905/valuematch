@@ -1,0 +1,10 @@
+# Render deploy config — Docker runtime.
+# Render builds from the Dockerfile and runs the CMD; it injects $PORT,
+# which the Dockerfile's uvicorn command already respects.
+services:
+  - type: web
+    name: valuematch
+    runtime: docker
+    plan: free
+    # dockerfilePath defaults to ./Dockerfile; shown here for clarity.
+    dockerfilePath: ./Dockerfile

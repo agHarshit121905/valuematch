@@ -1,0 +1,14 @@
+services:
+  valuematch:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - PORT=8000
+    # For local development, mount the source so edits are picked up.
+    # (Remove the volumes + command override for a production-style run.)
+    volumes:
+      - ./app:/app/app
+      - ./data:/app/data
+      - ./static:/app/static
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload

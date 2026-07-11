@@ -1,0 +1,17 @@
+# Keep the build context small
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+*.log
+server.log
+.git/
+.gitignore
+.dockerignore
+Dockerfile
+docker-compose.yml
+README.md
+test_match.py
+*.db
+.DS_Store

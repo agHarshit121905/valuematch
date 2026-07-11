@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ValueMatch · transfer-market showdown</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sohne:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&family=Archivo:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    /* Transfer-market terminal palette — ink navy + valuation gold */
+    --ink:      #0b0e17;   /* deep base */
+    --ink-2:    #121725;   /* panel */
+    --ink-3:    #1a2132;   /* raised */
+    --line:     #263149;   /* hairline */
+    --line-2:   #34425f;
+    --text:     #eef2f8;
+    --muted:    #7e8aa3;
+    --muted-2:  #4d5878;   /* dim label */
+    --gold:     #f5b544;   /* valuation accent */
+    --gold-dim: #b9832a;
+    --green:    #34d399;
+    --red:      #fb6f6f;
+    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --disp: "Archivo", -apple-system, system-ui, sans-serif;
+    --body: "Sohne", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: var(--body);
+    background:
+      radial-gradient(1200px 600px at 50% -10%, rgba(245,181,68,0.06), transparent 60%),
+      var(--ink);
+    color: var(--text);
+    min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    padding: 20px; line-height: 1.5; -webkit-font-smoothing: antialiased;
+  }
+  .wrap { width: 100%; max-width: 460px; }
+
+  /* Masthead */
+  .masthead { display: flex; align-items: baseline; gap: 10px; margin-bottom: 4px; }
+  .logo {
+    font-family: var(--disp); font-weight: 800; font-size: 30px;
+    letter-spacing: -0.03em; line-height: 1;
+  }
+  .logo .val { color: var(--text); }
+  .logo .match { color: var(--gold); }
+  .ticker-dot {
+    width: 8px; height: 8px; border-radius: 50%; background: var(--green);
+    box-shadow: 0 0 10px var(--green); align-self: center; margin-left: 2px;
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+  .tagline {
+    color: var(--muted); font-size: 12.5px; letter-spacing: 0.04em;
+    text-transform: uppercase; margin-bottom: 22px; font-weight: 500;
+  }
+
+  /* Panels */
+  .panel {
+    background: linear-gradient(180deg, var(--ink-2), var(--ink-2));
+    border: 1px solid var(--line); border-radius: 14px; padding: 22px;
+    position: relative; overflow: hidden;
+  }
+  .panel::before {
+    content: ""; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--line-2), transparent);
+  }
+
+  /* Buttons */
+  button {
+    font-family: var(--body); font-weight: 600; font-size: 15px; cursor: pointer;
+    background: var(--gold); color: #241701; border: none;
+    border-radius: 10px; padding: 14px 18px; width: 100%;
+    transition: filter .15s, transform .06s; letter-spacing: 0.01em;
+  }
+  button:hover { filter: brightness(1.07); }
+  button:active { transform: translateY(1px); }
+  button.ghost { background: transparent; color: var(--text); border: 1px solid var(--line-2); }
+  button.ghost:hover { background: var(--ink-3); filter: none; }
+  button:disabled { opacity: .45; cursor: not-allowed; filter: none; }
+
+  input {
+    font-family: var(--mono); font-weight: 500; width: 100%;
+    background: var(--ink); color: var(--text); font-size: 15px;
+    border: 1px solid var(--line); border-radius: 10px; padding: 14px;
+    margin-bottom: 12px; text-align: center; letter-spacing: 0.12em;
+  }
+  input::placeholder { color: var(--muted-2); letter-spacing: 0.12em; }
+  input:focus { outline: none; border-color: var(--gold-dim); }
+
+  .divider {
+    text-align: center; color: var(--muted-2); font-size: 11px; margin: 16px 0;
+    position: relative; text-transform: uppercase; letter-spacing: 0.14em; font-weight: 600;
+  }
+  .divider::before, .divider::after {
+    content: ""; position: absolute; top: 50%; width: 38%; height: 1px; background: var(--line);
+  }
+  .divider::before { left: 0; } .divider::after { right: 0; }
+
+  .status { text-align: center; color: var(--muted); font-size: 13px; margin: 14px 0 0; min-height: 18px; }
+
+  /* Share link row */
+  .lobby-head { text-align: center; margin-bottom: 4px; }
+  .lobby-head .k {
+    font-family: var(--mono); font-size: 12px; color: var(--gold);
+    letter-spacing: 0.1em; text-transform: uppercase;
+  }
+  .lobby-head .t { font-family: var(--disp); font-weight: 700; font-size: 19px; margin-top: 4px; }
+  .link-box { display: flex; gap: 8px; margin: 16px 0 6px; }
+  .link-box input { margin: 0; font-size: 12px; letter-spacing: 0.02em; text-align: left; }
+  .link-box button { width: auto; padding: 14px 16px; }
+  .code-chip {
+    display: inline-flex; align-items: center; gap: 8px; margin: 12px auto 0;
+    font-family: var(--mono); font-weight: 700; font-size: 22px; letter-spacing: 0.3em;
+    color: var(--text); background: var(--ink); border: 1px dashed var(--line-2);
+    padding: 10px 18px 10px 22px; border-radius: 10px;
+  }
+  .center { text-align: center; }
+  .waiting-anim { display: inline-flex; gap: 4px; margin-left: 2px; }
+  .waiting-anim i { width: 5px; height: 5px; border-radius: 50%; background: var(--muted); animation: bob 1.2s infinite; }
+  .waiting-anim i:nth-child(2){ animation-delay: .2s; } .waiting-anim i:nth-child(3){ animation-delay: .4s; }
+  @keyframes bob { 0%,60%,100% { opacity: .3; transform: translateY(0);} 30% { opacity: 1; transform: translateY(-3px);} }
+
+  /* Scoreboard header */
+  .scorebar {
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+    gap: 10px; margin-bottom: 18px;
+  }
+  .team { display: flex; flex-direction: column; gap: 4px; }
+  .team.right { align-items: flex-end; }
+  .team .nm {
+    font-weight: 600; font-size: 14px; max-width: 130px; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis;
+  }
+  .team .sc { font-family: var(--mono); font-weight: 700; font-size: 26px; line-height: 1; }
+  .team.you .sc { color: var(--gold); }
+  .team .tag { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted-2); }
+  .vs-pill {
+    font-family: var(--mono); font-size: 11px; color: var(--muted); border: 1px solid var(--line);
+    border-radius: 20px; padding: 3px 9px; letter-spacing: 0.1em;
+  }
+  .round-strip {
+    display: flex; gap: 5px; justify-content: center; margin-bottom: 20px;
+  }
+  .pip { width: 26px; height: 4px; border-radius: 2px; background: var(--line); transition: background .3s; }
+  .pip.done { background: var(--gold-dim); } .pip.now { background: var(--gold); }
+
+  /* Player quote card */
+  .quote { text-align: center; padding: 6px 0 2px; }
+  .quote .eyebrow {
+    font-family: var(--mono); font-size: 11px; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--muted-2); margin-bottom: 10px;
+  }
+  .quote .name { font-family: var(--disp); font-weight: 700; font-size: 27px; letter-spacing: -0.01em; }
+  .meta-row {
+    display: flex; gap: 7px; justify-content: center; margin-top: 12px; flex-wrap: wrap;
+  }
+  .meta {
+    font-size: 12px; color: var(--muted); background: var(--ink); border: 1px solid var(--line);
+    border-radius: 7px; padding: 4px 10px; letter-spacing: 0.02em;
+  }
+  .meta b { color: var(--text); font-weight: 600; }
+
+  /* Guess console */
+  .console { margin-top: 24px; }
+  .readout {
+    font-family: var(--mono); font-weight: 700; font-size: 46px; text-align: center;
+    color: var(--gold); letter-spacing: -0.01em; line-height: 1;
+    text-shadow: 0 0 24px rgba(245,181,68,0.18);
+  }
+  .readout .cur { font-size: 26px; vertical-align: 22px; margin-right: 2px; color: var(--gold-dim); }
+  .readout .suf { font-size: 22px; color: var(--muted); margin-left: 3px; }
+  .slider-wrap { margin: 22px 4px 0; }
+  input[type=range] {
+    -webkit-appearance: none; appearance: none; width: 100%; height: 8px;
+    background: linear-gradient(90deg, var(--gold-dim) 0%, var(--gold-dim) var(--fill,37%), var(--ink-3) var(--fill,37%), var(--ink-3) 100%);
+    border-radius: 5px; border: 1px solid var(--line); padding: 0; margin: 0; cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none; width: 26px; height: 26px; border-radius: 50%;
+    background: var(--gold); cursor: grab; border: 4px solid var(--ink);
+    box-shadow: 0 2px 10px rgba(0,0,0,0.5);
+  }
+  input[type=range]::-webkit-slider-thumb:active { cursor: grabbing; }
+  input[type=range]::-moz-range-thumb {
+    width: 26px; height: 26px; border-radius: 50%; background: var(--gold);
+    cursor: grab; border: 4px solid var(--ink); box-shadow: 0 2px 10px rgba(0,0,0,0.5);
+  }
+  .scale { display: flex; justify-content: space-between; font-family: var(--mono);
+    color: var(--muted-2); font-size: 11px; margin-top: 8px; letter-spacing: 0.04em; }
+
+  /* Reveal */
+  .reveal { margin-top: 8px; }
+  .reveal .actual-line {
+    text-align: center; font-family: var(--mono); font-size: 13px; color: var(--muted);
+    letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 4px;
+  }
+  .reveal .actual-val {
+    text-align: center; font-family: var(--mono); font-weight: 700; font-size: 38px;
+    color: var(--text); line-height: 1; margin-bottom: 18px;
+  }
+  .reveal .actual-val .cur { font-size: 22px; vertical-align: 16px; color: var(--muted); margin-right: 2px; }
+  .cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .cmp .side {
+    background: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 13px;
+    text-align: center; position: relative; transition: border-color .3s;
+  }
+  .cmp .side.win { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold-dim); }
+  .cmp .who { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted-2); }
+  .cmp .guess { font-family: var(--mono); font-weight: 500; font-size: 17px; margin: 4px 0 2px; }
+  .cmp .delta { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+  .cmp .pts { font-family: var(--mono); font-weight: 700; font-size: 15px; color: var(--gold); margin-top: 4px; }
+  .cmp .side.win .crown { position: absolute; top: -9px; right: -7px; font-size: 15px; }
+
+  /* Final */
+  .final-crest { text-align: center; margin-bottom: 6px; }
+  .final-verdict { font-family: var(--disp); font-weight: 800; font-size: 30px; text-align: center; letter-spacing: -0.02em; }
+  .final-score { text-align: center; font-family: var(--mono); color: var(--muted); font-size: 14px; margin: 6px 0 18px; letter-spacing: 0.06em; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead th {
+    font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--muted-2); font-weight: 600; padding: 8px 6px; border-bottom: 1px solid var(--line);
+  }
+  tbody td { padding: 9px 6px; text-align: center; border-bottom: 1px solid rgba(38,49,73,0.5); }
+  tbody td:first-child, thead th:first-child { text-align: left; }
+  tbody td.pl { color: var(--text); font-weight: 500; }
+  tbody td.mono { font-family: var(--mono); }
+  tbody td.val { color: var(--gold); font-family: var(--mono); font-weight: 500; }
+  .btn-row { display: flex; gap: 10px; margin-top: 18px; }
+  .btn-row button { width: auto; flex: 1; }
+
+  .hidden { display: none !important; }
+  .mt { margin-top: 16px; }
+  .fade { animation: fade .35s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="masthead">
+    <div class="logo"><span class="val">Value</span><span class="match">Match</span></div>
+    <span class="ticker-dot"></span>
+  </div>
+  <div class="tagline">Transfer-market showdown · live 1v1</div>
+
+  <!-- HOME -->
+  <div id="home" class="panel fade">
+    <button id="createBtn">Start a match</button>
+    <div class="divider">or join</div>
+    <input id="codeInput" placeholder="ENTER CODE" maxlength="5" autocomplete="off" style="text-transform:uppercase;" />
+    <button id="joinBtn" class="ghost">Join with code</button>
+    <div id="homeStatus" class="status"></div>
+  </div>
+
+  <!-- LOBBY -->
+  <div id="lobby" class="panel hidden">
+    <div class="lobby-head">
+      <div class="k">Match open</div>
+      <div class="t">Send this to your rival</div>
+    </div>
+    <div class="link-box">
+      <input id="shareLink" readonly />
+      <button id="copyBtn">Copy</button>
+    </div>
+    <div class="center"><span class="code-chip" id="lobbyCode"></span></div>
+    <div id="lobbyStatus" class="status">Waiting for opponent<span class="waiting-anim"><i></i><i></i><i></i></span></div>
+  </div>
+
+  <!-- GAME -->
+  <div id="game" class="panel hidden">
+    <div class="scorebar">
+      <div class="team you">
+        <span class="nm" id="youName">You</span>
+        <span class="sc" id="youScore">0</span>
+        <span class="tag">your bank</span>
+      </div>
+      <div class="vs-pill">VS</div>
+      <div class="team right">
+        <span class="nm" id="oppName">Opponent</span>
+        <span class="sc" id="oppScore">0</span>
+        <span class="tag">their bank</span>
+      </div>
+    </div>
+    <div class="round-strip" id="pips"></div>
+
+    <div class="quote">
+      <div class="eyebrow" id="roundEyebrow">Valuation 1 of 5</div>
+      <div class="name" id="pName">—</div>
+      <div class="meta-row" id="pMeta"></div>
+    </div>
+
+    <div id="console" class="console">
+      <div class="readout" id="readout"><span class="cur">€</span><span id="readoutNum">75</span><span class="suf">M</span></div>
+      <div class="slider-wrap">
+        <input type="range" id="slider" min="0" max="200" value="75" step="1" />
+        <div class="scale"><span>€0</span><span>€100M</span><span>€200M</span></div>
+      </div>
+      <button id="lockBtn" class="mt">Lock in valuation</button>
+    </div>
+
+    <div id="revealArea" class="reveal hidden"></div>
+    <div id="gameStatus" class="status"></div>
+  </div>
+
+  <!-- FINAL -->
+  <div id="final" class="panel hidden"></div>
+</div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
