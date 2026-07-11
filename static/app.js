@@ -255,13 +255,26 @@ function getSavedName() {
   try { return localStorage.getItem("vm_name"); } catch (e) { return null; }
 }
 
-$("copyBtn").onclick = () => {
-  $("shareLink").select();
+$("copyBtn").onclick = async () => {
+  const link = $("shareLink").value;
+  let ok = false;
+  // Primary: async clipboard API (works on https + localhost).
   try {
-    navigator.clipboard.writeText($("shareLink").value);
-    $("copyBtn").textContent = "Copied";
-    setTimeout(() => ($("copyBtn").textContent = "Copy"), 1500);
-  } catch (e) { document.execCommand("copy"); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(link);
+      ok = true;
+    }
+  } catch (e) { ok = false; }
+  // Fallback: select the whole field and use execCommand (works on http origins).
+  if (!ok) {
+    const el = $("shareLink");
+    el.focus();
+    el.setSelectionRange(0, el.value.length);   // select ENTIRE value
+    try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+    el.setSelectionRange(el.value.length, el.value.length); // deselect
+  }
+  $("copyBtn").textContent = ok ? "Copied" : "Copy failed";
+  setTimeout(() => ($("copyBtn").textContent = "Copy"), 1500);
 };
 
 // --- slider ---------------------------------------------------------------
